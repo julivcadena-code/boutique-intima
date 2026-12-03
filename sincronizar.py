@@ -16,7 +16,7 @@ na=lambda k:''.join(c for c in unicodedata.normalize('NFD',k.strip().lower()) if
 rows=[{na(k):(v or '').strip() for k,v in r.items() if k} for r in csv.DictReader(io.StringIO(txt))]
 if not rows or not {'id','nombre','categoria','precio'}<=set(rows[0]):fail('Faltan columnas. Se necesitan: id, nombre, categoria, precio (opcionales: agotado, foto, foto2, descripcion).')
 out=[];ids=set();errs=[];new=[0]
-PHB=Image.open('img/sin-foto.jpg').convert('RGB') if os.path.exists('img/sin-foto.jpg') else None
+PHB=Image.open('sin-foto.jpg').convert('RGB') if os.path.exists('sin-foto.jpg') else None
 def isph(d):  # True si la foto actual es la imagen genérica "Foto próximamente" (se compara por píxeles, no por bytes)
     try:
         if PHB is None or not os.path.exists(d):return False
@@ -51,10 +51,10 @@ for r in rows:
     else:g['pr']=price(r['precio'])
 for i,g in G.items():
     r=g['r'];vs=g['v']
-    if not photo(r.get('foto',''),f'img/p{i}.jpg'):
-        if os.path.exists('img/sin-foto.jpg'):shutil.copy('img/sin-foto.jpg',f'img/p{i}.jpg')
+    if not photo(r.get('foto',''),f'p{i}.jpg'):
+        if os.path.exists('sin-foto.jpg'):shutil.copy('sin-foto.jpg',f'p{i}.jpg')
         else:print(f'AVISO: id {i} omitido (sin foto)');continue
-    photo(r.get('foto2',''),f'img/p{i}b.jpg')
+    photo(r.get('foto2',''),f'p{i}b.jpg')
     ag=1 if r.get('agotado','').lower() in YES else 0;pr=min([v[3] for v in vs if v[3]],default=0) if vs else g['pr']
     out.append([i,r['nombre'],r['categoria'],pr,0,1 if ag or (vs and all(v[2]==0 for v in vs)) else 0,r.get('descripcion',''),r.get('referencia',''),vs,ag])
 if errs:fail('; '.join(errs))
@@ -72,7 +72,7 @@ js=lambda o:json.dumps(o,ensure_ascii=False,separators=(',',':')).replace('</','
 cats=[];[cats.append(o[2]) for o in out if o[2] not in cats]
 nav='<nav><a href="#productos" onclick="setCat(\'\')">Todo</a>'+''.join(f'<a href="#productos" data-c="{E(c)}" onclick="setCat(this.dataset.c)">{E(c)}</a>' for c in cats)
 s=open('index.html',encoding='utf8').read()
-for a,b in [(r'const P=\[\[.*?\]\];','const P='+js([o[:6] for o in out])+';'),(r'const V=\{[^\n]*\};','const V='+js({str(o[0]):{'r':o[7],'v':o[8]} for o in out if o[8]})+';'),(r'const CATS=\[.*?\];','const CATS='+js(cats)+';'),(r'const B=new Set\(\[.*?\]\);','const B=new Set('+js(sorted(o[0] for o in out if os.path.exists(f'img/p{o[0]}b.jpg')))+');'),(r'<nav>.*?(?=<a href="#guia")',nav)]:
+for a,b in [(r'const P=\[\[.*?\]\];','const P='+js([o[:6] for o in out])+';'),(r'const V=\{[^\n]*\};','const V='+js({str(o[0]):{'r':o[7],'v':o[8]} for o in out if o[8]})+';'),(r'const CATS=\[.*?\];','const CATS='+js(cats)+';'),(r'const B=new Set\(\[.*?\]\);','const B=new Set('+js(sorted(o[0] for o in out if os.path.exists(f'p{o[0]}b.jpg')))+');'),(r'<nav>.*?(?=<a href="#guia")',nav)]:
     s,n=re.subn(a,lambda m:b,s,count=1,flags=re.S)
     if not n:fail('No encontré en index.html: '+a[:30])
 if dom0!=DOM:

@@ -16,7 +16,7 @@ sn=ParagraphStyle('n',fontName='Helvetica-Bold',fontSize=8.5,leading=10.5,alignm
 sp=ParagraphStyle('p',fontName='Helvetica-Bold',fontSize=11,leading=13,alignment=TA_CENTER,textColor=ROSE)
 sh=ParagraphStyle('h',fontName='Helvetica-Bold',fontSize=15,textColor=colors.white,leading=18)
 def img(i):
-    im=Image.open(f'img/p{i}.jpg').convert('RGB');im.thumbnail((330,330));c=Image.new('RGB',(330,330),'white');c.paste(im,((330-im.width)//2,(330-im.height)//2))
+    im=Image.open(f'p{i}.jpg').convert('RGB');im.thumbnail((330,330));c=Image.new('RGB',(330,330),'white');c.paste(im,((330-im.width)//2,(330-im.height)//2))
     b=io.BytesIO();c.save(b,'JPEG',quality=70);b.seek(0);return RLI(b,width=44*mm,height=44*mm)
 def deco(c,d):
     if d.page==1:
