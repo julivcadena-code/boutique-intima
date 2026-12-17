@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  pages: write
 concurrency:
   group: actualizar-tienda
   cancel-in-progress: false
@@ -13,6 +14,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Ordenar carpetas (solo actúa si hay archivos sueltos)
+        run: |
+          [ -f sincronizar.py ] || exit 0
+          mover() { d=$1; shift; mkdir -p "$d"; for f in "$@"; do if [ -f "$f" ]; then mv -f "$f" "$d/"; fi; done; }
+          mover herramientas sincronizar.py generar.py catalogo.py qr.py cambiar_telefono.py comentar_css.py version_ligera.py plantilla.html actualizar.yml
+          mover datos productos.csv sitio.txt telefono.txt
+          mover img p[0-9]*.jpg p[0-9]*.webp banner-*.png banner-*.webp sin-foto.jpg favicon.png
+          mover producto [0-9]*-*.html
+          python3 - <<'PY'
+          import re, glob
+          imagen = re.compile(r'(?<!\w)(?<!img/)(p(?:\$\{[^}]*\}|\{[^}]*\}|\d+|@@ID@@|\*)b?\.(?:jpg|webp)|sin-foto\.jpg|favicon\.png|banner-\d+\.(?:png|webp))')
+          archivos = ['index.html', 'legal.html', 'herramientas/sincronizar.py', 'herramientas/generar.py',
+                      'herramientas/catalogo.py', 'herramientas/plantilla.html'] + glob.glob('producto/*.html')
+          for a in archivos:
+              texto = open(a, 'rb').read().decode('utf-8')
+              open(a, 'wb').write(imagen.sub(r'img/\1', texto).encode('utf-8'))
+          PY
+          git config user.name "tienda-bot"
+          git config user.email "tienda-bot@users.noreply.github.com"
+          git add -A
+          git commit -m "Ordenar carpetas"
+          git push
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -27,3 +50,9 @@ jobs:
           git config user.email "tienda-bot@users.noreply.github.com"
           git add -A
           git diff --cached --quiet || (git commit -m "Actualización automática desde Google Sheets" && git push)
+      - name: Publicar la página (solo si hubo cambios)
+        if: ${{ !cancelled() }}
+        run: |
+          [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ] || gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+        env:
+          GH_TOKEN: ${{ github.token }}
